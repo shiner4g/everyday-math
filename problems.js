@@ -285,8 +285,16 @@ const MathGen = (() => {
   unit(3, 2, '분수', [
     ['3221', '어떤 수의 분수만큼 구하기 ①', 'f2', r => { const d = r.i(2, 9), q = r.i(2, 9); return he([d * q, '의', F(1, d), '은', B(q), '입니다.'], [d * q, '×', F(1, d), '=', q]); }, BLANK, '단위분수'],
     ['3222', '어떤 수의 분수만큼 구하기 ②', 'f2', r => { const d = r.i(3, 9), n = r.i(2, d - 1), q = r.i(2, 9); return he([d * q, '의', F(n, d), eun(n), B(n * q), '입니다.'], [d * q, '×', F(n, d), '=', n * q]); }, BLANK, '진분수'],
+    ['3226', '분수만큼을 알 때 전체 구하기 ①', 'f2', r => { const d = r.i(2, 9), q = r.i(2, 9); return he([B(d * q), '의', F(1, d), '은', q, '입니다.'], [d * q, '×', F(1, d), '=', q]); }, BLANK, '단위분수'],
+    ['3227', '분수만큼을 알 때 전체 구하기 ②', 'f2', r => { const [n, d] = r.u(() => { const d = r.i(3, 9); return [r.i(2, d - 1), d]; }, () => true), q = r.i(2, 9); return he([B(d * q), '의', F(n, d), eun(n), n * q, '입니다.'], [d * q, '×', F(n, d), '=', n * q]); }, BLANK, '진분수'],
     ['3223', '대분수를 가분수로', 'f2', r => { const [w, n, d] = mix(r, 1, 6, 2, 9); return h(M(w, n, d), '=', F(B(w * d + n), d)); }, BLANK],
     ['3224', '가분수를 대분수로', 'f2', r => { const [w, n, d] = mix(r, 1, 6, 2, 9); return h(F(w * d + n, d), '=', M(B(w), B(n), d)); }, BLANK],
+    ['3228', '가분수끼리, 대분수끼리의 크기 비교', 'f2', r => {
+      // 절반은 자연수 부분이 같거나 하나 차이 나는 가까운 수끼리 비교
+      const d = r.i(3, 9), near = r.i(0, 1);
+      const [a, b] = r.u(() => [r.i(d + 1, d * 10 - 1), r.i(d + 1, d * 10 - 1)], (a, b) => a !== b && a % d && b % d && (!near || Math.abs(a - b) < d));
+      return r.i(0, 1) ? h(F(a, d), C(sign(a, b)), F(b, d)) : h(same(a, d), C(sign(a, b)), same(b, d));
+    }, '○ 안에 >, <를 알맞게 쓰세요.', '분모가 같음'],
     ['3225', '분모가 같은 분수의 크기 비교', 'f2', r => {
       const d = r.i(3, 9), [a, b] = r.u(() => [r.i(d + 1, d * 5), r.i(d + 1, d * 5)], (a, b) => a % d && b % d && Math.abs(a - b) <= d);
       const A = [F(a, d), same(a, d)], Bq = [F(b, d), same(b, d)], f = r.i(0, 2);
