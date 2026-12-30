@@ -13,11 +13,20 @@
     size: [0, 1, 2].includes(saved.size) ? saved.size : 1,
     copies: saved.copies >= 1 && saved.copies <= 20 ? Math.floor(saved.copies) : 1,
     mode: 'q',
-    full: false, // 번호로 찾은 정답지는 고른 문제 수와 상관없이 전부 보여 준다
+    only: null, // 번호나 QR로 찾은 정답지에만 쓰는 문제 수. 고른 문제 수(size)는 그대로 둔다
   };
   const newSeed = () => Math.floor(Math.random() * SEEDS);
 
   // ───── 문제지 한 장 ─────
+  // QR은 휴대폰으로 찍으므로, 파일로 연 문제지에도 공개 사이트 주소를 넣는다
+  const SITE = location.protocol === 'https:' ? location.origin + location.pathname.replace(/[^/]*$/, '') : 'https://shiner4g.github.io/everyday-math/';
+  function answerQR(id) {
+    const m = makeQR(`${SITE}#${id}-A${sizeIndex(topics[state.code])}`);
+    if (!m) return '';
+    const d = m.map((r, y) => r.map((v, x) => v ? `M${x} ${y}h1v1h-1z` : '').join('')).join('');
+    return `<div class="qr"><svg viewBox="0 0 ${m.length} ${m.length}" role="img" aria-label="정답 QR코드"><path d="${d}"/></svg><span>정답 보기</span></div>`;
+  }
+
   function sheet(T, seed, rows, answer) {
     const { cols, size } = T.layout, id = sheetId(T.code, seed), U = T.unit;
     const items = makeSheet(T.code, seed, cols * rows)
@@ -25,7 +34,7 @@
     return `<article class="sheet${answer ? ' key' : ''}" style="--cols:${cols};--rows:${rows};--fs:${size}mm">
       <header>
         <div class="ttl"><p>${U.grade}학년 ${U.sem}학기 · ${U.name}</p><h2>${T.title}</h2>${T.note ? `<p>${T.note}</p>` : ''}</div>
-        <div class="no"><span>문제지번호</span><strong>${id}</strong>${answer ? '<b>정답지</b>' : ''}</div>
+        <div class="no"><span>문제지번호</span><strong>${id}</strong>${answer ? '<b>정답지</b>' : ''}</div>${answer ? '' : answerQR(id)}
       </header>
       ${answer ? '' : '<div class="who"><span>날짜</span><span>이름</span><span>걸린 시간</span><span>맞은 개수</span></div>'}
       <p class="inst">${T.inst.replace(/</g, '&lt;')}</p>
@@ -51,7 +60,7 @@
     if (on && box.scrollHeight > box.clientHeight) box.scrollTop = on.offsetTop - box.clientHeight / 3;
   }
 
-  const sizeIndex = T => Math.min(state.full ? 2 : state.size, T.layout.rows.length - 1);
+  const sizeIndex = T => Math.min(state.only ?? state.size, T.layout.rows.length - 1);
 
   function drawSizes() {
     const T = topics[state.code];
@@ -71,18 +80,22 @@
   function drawAll() { drawGrades(); drawTopics(); drawSizes(); drawSheets(); }
 
   // 주소의 #번호가 지금 보고 있는 문제지다. #유형코드만 있으면 새 문제지를 만든다.
+  // 뒤에 -A와 문제 수 단계(0~2)가 붙으면 QR로 들어온 정답지다.
   function route() {
-    const h = decodeURIComponent(location.hash.slice(1)), id = parseId(h);
+    const h = decodeURIComponent(location.hash.slice(1)), qr = h.match(/^(.+)-A([0-2])$/i), id = parseId(qr ? qr[1] : h);
+    if (id && qr) Object.assign(state, { mode: 'a', only: Number(qr[2]), copies: 1 });
     if (id) Object.assign(state, id);
     else {
       if (topics[h]) state.code = h;
       state.seed = newSeed();
       history.replaceState(null, '', '#' + sheetId(state.code, state.seed));
     }
+    $('copies').value = state.copies;
     drawAll();
+    if (id && qr && innerWidth <= 960) $('sheets').scrollIntoView();
   }
   const open = hash => { if (location.hash === '#' + hash) route(); else location.hash = hash; };
-  const leave = () => { state.mode = 'q'; state.full = false; }; // 다른 유형으로 옮길 때
+  const leave = () => { state.mode = 'q'; state.only = null; }; // 다른 유형으로 옮길 때
   const remember = () => store.save({ size: state.size, copies: state.copies });
 
   // ───── 조작 ─────
@@ -100,9 +113,9 @@
   $('topics').addEventListener('click', e => { if (e.target.closest('a')) leave(); });
   $('topicPick').addEventListener('change', e => { leave(); open(e.target.value); });
   $('mode').addEventListener('change', e => { state.mode = e.target.value; drawSheets(); });
-  $('size').addEventListener('change', e => { state.size = Number(e.target.value); state.full = false; remember(); drawSheets(); });
+  $('size').addEventListener('change', e => { state.size = Number(e.target.value); state.only = null; remember(); drawSheets(); });
   $('copies').addEventListener('change', e => { state.copies = Number(e.target.value); remember(); drawSheets(); });
-  $('again').addEventListener('click', () => { if (state.mode === 'a') state.mode = 'q'; state.full = false; open(sheetId(state.code, newSeed())); });
+  $('again').addEventListener('click', () => { if (state.mode === 'a') state.mode = 'q'; state.only = null; open(sheetId(state.code, newSeed())); });
   $('print').addEventListener('click', () => print());
 
   $('find').addEventListener('submit', e => {
@@ -115,7 +128,7 @@
     }
     msg.textContent = '';
     // 예전 문제지가 몇 문제짜리였는지는 번호에 없으므로 가장 많은 문제 수로 보여 준다
-    state.mode = 'a'; state.full = true; state.copies = 1; $('copies').value = 1;
+    state.mode = 'a'; state.only = 2; state.copies = 1;
     open(sheetId(id.code, id.seed));
   });
   $('sheetNo').addEventListener('input', () => { $('findMsg').textContent = ''; });

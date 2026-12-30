@@ -109,7 +109,7 @@ window.report = (async () => {
     let bad = 0, sample = '';
     for (let s = 0; s < 5; s++) {
       const items = makeSheet(T.code, s * 9973, n * cols).map((p, i) => `<li><em>${i + 1}</em>${draw(p)}</li>`).join('');
-      document.getElementById('stage').innerHTML = `<article class="sheet key" style="--cols:${cols};--rows:${n};--fs:${size}mm"><header><div class="ttl"><p>단원</p><h2>제목</h2><p>설명</p></div></header><div class="who"><span>날짜</span></div><p class="inst">지시문</p><ol>${items}</ol></article>`;
+      document.getElementById('stage').innerHTML = `<article class="sheet key" style="--cols:${cols};--rows:${n};--fs:${size}mm"><header><div class="ttl"><p>단원</p><h2>제목</h2><p>설명</p></div><div class="qr"><svg viewBox="0 0 33 33"></svg><span>정답 보기</span></div></header><div class="who"><span>날짜</span></div><p class="inst">지시문</p><ol>${items}</ol></article>`;
       for (const li of document.querySelectorAll('#stage li')) {
         measured++;
         const a = li.getBoundingClientRect(), parts = [...li.querySelectorAll('*')].map(e => e.getBoundingClientRect());

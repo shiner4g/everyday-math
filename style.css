@@ -79,6 +79,10 @@ aside { padding: 20px 8px 20px 20px; border-right: 2px solid var(--soft); }
 .no span, .no strong, .no b { display: block; }
 .no strong { font-size: 5mm; font-weight: 600; letter-spacing: .02em; }
 .no b { color: var(--red); font: 400 5mm/1.2 var(--title); }
+.qr { flex: none; width: 19mm; margin-bottom: -1mm; text-align: center; font-size: 2.9mm; line-height: 1.2; }
+.qr svg { display: block; width: 100%; shape-rendering: crispEdges; }
+.qr span { display: block; margin-top: .8mm; }
+.sheet header .no { margin-left: auto; }
 .who { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5mm; padding-top: 4.5mm; font-size: 3.4mm; }
 .who span { padding-bottom: .6mm; border-bottom: .25mm solid #777; }
 .inst { margin: 3.5mm 0 3mm; font-weight: 600; font-size: 4.3mm; }
@@ -156,6 +160,14 @@ aside { padding: 20px 8px 20px 20px; border-right: 2px solid var(--soft); }
   #find input { flex: 1; }
   .go { margin: 0; width: 100%; }
   .go button { flex: 1; }
+}
+
+/* 휴대폰에서 보는 정답지는 종이 모양 대신 읽기 쉬운 크기로 줄을 바꾼다 */
+@media screen and (max-width: 560px) {
+  .sheet.key { zoom: .8; width: auto; height: auto; padding: 5mm; }
+  .key ol { grid-auto-flow: row; grid-template: none / repeat(2, minmax(0, 1fr)); gap: 5mm 2mm; }
+  .key[style*="cols:1"] ol, .key[style*="cols:2"] ol { grid-template-columns: minmax(0, 1fr); }
+  .key li { overflow-x: auto; padding-bottom: 1mm; }
 }
 
 /* ───── 인쇄 ───── */
