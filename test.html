@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>매일 연산 자동 검증</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Jua&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>body{background:#fff;padding:20px}pre{white-space:pre-wrap}#stage{position:absolute;left:0;top:200vh}</style>
+</head>
+<body>
+<h1>자동 검증</h1>
+<p>모든 유형을 여러 장씩 만들어 정답을 따로 계산해 맞춰 보고, 종이 밖으로 넘치는 문제가 없는지 잽니다.</p>
+<pre id="out">검증 중…</pre>
+<div id="stage"></div>
+<script src="problems.js"></script>
+<script>
+// 생성기가 적은 정답을 믿지 않고, 화면에 나온 식을 유리수로 직접 계산해 비교한다.
+window.report = (async () => {
+  const { topics, SEEDS, makeSheet, draw, longDivision, sheetId, parseId } = MathGen;
+  const SHEETS = 60, errors = [];
+  const g = (a, b) => b ? g(b, a % b) : Math.abs(a);
+  const q = (n, d = 1) => { const k = g(n, d) || 1; if (!d) throw Error('0으로 나눔'); return [n / k, d / k]; };
+  const num = s => { s = String(s).replace('°', ''); const p = s.includes('.') ? s.length - s.indexOf('.') - 1 : 0; if (!/^\d+(\.\d+)?$/.test(s)) throw Error('수가 아님 ' + s); return q(Number(s.replace('.', '')), 10 ** p); };
+  const un = t => t && typeof t === 'object' && ('b' in t || 'o' in t) ? ('b' in t ? t.b : t.o) : t;
+  const val = t => {
+    t = un(t);
+    if (typeof t !== 'object') return num(t);
+    const [w, n, d] = t.f ? [0, ...t.f] : t.m;
+    const N = un(n), D = un(d);
+    if (t.m && !(N > 0 && N < D && un(w) > 0)) throw Error('잘못된 대분수');
+    if (!(D > 1)) throw Error('분모 ' + D);
+    return q(un(w) * D + N, D);
+  };
+  const calc = ts => { // 괄호와 곱셈·나눗셈 우선
+    let i = 0;
+    const atom = () => { if (ts[i] === '(') { i++; const v = sum(); if (ts[i++] !== ')') throw Error('괄호'); return v; } return val(ts[i++]); };
+    const prod = () => { let v = atom(); while (ts[i] === '×' || ts[i] === '÷') { const o = ts[i++], w = atom(); v = o === '×' ? q(v[0] * w[0], v[1] * w[1]) : q(v[0] * w[1], v[1] * w[0]); } return v; };
+    const sum = () => { let v = prod(); while (ts[i] === '+' || ts[i] === '−') { const o = ts[i++], w = prod(); v = q(v[0] * w[1] + (o === '+' ? 1 : -1) * w[0] * v[1], v[1] * w[1]); if (v[0] < 0) throw Error('음수'); } return v; };
+    const v = sum(); if (i !== ts.length) throw Error('식을 끝까지 읽지 못함'); return v;
+  };
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const split = (t, s) => { const i = t.indexOf(s); return [t.slice(0, i), t.slice(i + 1)]; };
+  const answers = p => p.t.map(un).filter((x, i) => x !== p.t[i]);
+  const chk = {
+    약수: (p, n) => { const s = []; for (let i = 1; i <= n; i++) if (n % i === 0) s.push(i); return answers(p)[0] === s.join(', '); },
+    배수: (p, n) => { const s = []; for (let i = n; s.length < 5; i++) if (i % n === 0) s.push(i); return answers(p)[0] === s.join(', '); },
+    최대공약수: (p, a, b) => { let m = 1; for (let i = 1; i <= a; i++) if (a % i === 0 && b % i === 0) m = i; return answers(p)[0] === m; },
+    최소공배수: (p, a, b) => { let m = a; while (m % b) m += a; return answers(p)[0] === m; },
+    통분: (p, a, b) => { let m = a[1]; while (m % b[1]) m += a[1]; const [x, y] = p.t.filter(t => t.f).slice(2); return un(x.f[1]) === m && un(y.f[1]) === m && same(val(x), q(...a)) && same(val(y), q(...b)); },
+    올림: (p, n, u) => { let x = n; while (x % u) x++; return answers(p)[0] === x; },
+    버림: (p, n, u) => { let x = n; while (x % u) x--; return answers(p)[0] === x; },
+    반올림: (p, n, u) => { const x = answers(p)[0]; return x % u === 0 && x - n <= u / 2 && n - x < u / 2; },
+    평균: (p, a) => answers(p)[0] * a.length === a.reduce((x, y) => x + y),
+    몫반올림: (p, a, b) => { const x = num(answers(p)[0]), e = x[0] / x[1] - a / b; return Math.abs(e) < 0.05; },
+    비: (p, x, y, a, b) => { const [A, Bb] = answers(p); return A === a && Bb === b && g(a, b) === 1 && same(q(x[0] * y[1], x[1] * y[0]), q(a, b)); },
+    비례배분: (p, n, a, b) => { const [x, y] = answers(p); return x + y === n && x * b === y * a; },
+  };
+  function verify(p) {
+    if (p.k === 'bond') return p.a + p.b === p.w && p.a > 0 && p.b > 0;
+    if (p.k === 'seq') { const t = p.t.map(un); return t.every((x, i) => i < 2 || x - t[i - 1] === t[1] - t[0]) && t[1] > t[0]; }
+    if (p.k === 'v') return same(calc([p.a, p.op, p.b]), num(p.ans));
+    if (p.k === 'vu') { const n = v => v[0] * p.base + v[1]; return n(p.a) + (p.op === '+' ? 1 : -1) * n(p.b) === n(p.ans) && p.ans[1] < p.base && p.ans[0] >= 0; }
+    if (p.k === 'ld') {
+      const L = longDivision(p), shown = Number(L.quo.map(x => x[1]).join(''));
+      return p.r >= 0 && p.r < p.b && same(calc([p.q, '×', p.b, '+', p.r]), num(p.a)) && L.rem === p.r && shown === Number(p.q.replace('.', ''));
+    }
+    if (p.chk) return chk[p.chk[0]](p, ...p.chk.slice(1));
+    const i = p.t.findIndex(t => t.c);
+    if (i > 0) { const [a, b] = [calc(p.t.slice(0, i)), calc(p.t.slice(i + 1))], d = a[0] * b[1] - b[0] * a[1]; return p.t[i].c === (d > 0 ? '>' : d < 0 ? '<' : '='); }
+    if (p.e) { const [l, r] = split(p.e, '='); return same(calc(l), calc(r)) && answers(p).every(x => x !== undefined); }
+    if (p.t.includes(':')) { const [l, r] = split(p.t, '='); return same(calc(split(l, ':')[0].concat('÷', split(l, ':')[1])), calc(split(r, ':')[0].concat('÷', split(r, ':')[1]))); }
+    const [l, r] = split(p.t, '=');
+    return same(calc(l), calc(r));
+  }
+  // 5·6학년 분수 답은 기약분수여야 한다
+  const reduced = (T, p) => T.unit.grade < 5 || p.k !== 'h' || p.t.every(t => { const o = t && t.o; if (!o || typeof o !== 'object') return true; const [n, d] = (o.f || o.m).slice(-2); return g(n, d) === 1; });
+
+  let count = 0;
+  const fewest = [];
+  for (const T of Object.values(topics)) {
+    const max = Math.max(...T.layout.rows) * T.layout.cols;
+    for (let s = 0; s < SHEETS; s++) {
+      const seed = (s * 17477) % SEEDS;
+      let list;
+      try { list = makeSheet(T.code, seed, max); } catch (e) { errors.push(`${T.code} ${e.message}`); break; }
+      if (s === 0) {
+        if (JSON.stringify(list) !== JSON.stringify(makeSheet(T.code, seed, max))) errors.push(T.code + ' 같은 번호인데 다른 문제');
+        const few = T.layout.rows[0] * T.layout.cols;
+        if (JSON.stringify(list.slice(0, few)) !== JSON.stringify(makeSheet(T.code, seed, few))) errors.push(T.code + ' 문제 수에 따라 문제가 달라짐');
+        const id = parseId(sheetId(T.code, seed));
+        if (!id || id.code !== T.code || id.seed !== seed) errors.push(T.code + ' 번호 변환');
+        const u = new Set(list.map(x => JSON.stringify(x))).size;
+        if (u < max) fewest.push(`${T.code} ${T.title}: ${max}문제 중 ${u}가지`);
+      }
+      for (const p of list) {
+        count++;
+        let ok, why = '';
+        try { ok = verify(p) && reduced(T, p); } catch (e) { ok = false; why = e.message; }
+        if (!ok && errors.length < 40) errors.push(`${T.code} ${T.title} ${why} ${JSON.stringify(p)}`);
+      }
+    }
+  }
+
+  // 넘침: 가장 빽빽한 배치에서 문제마다 칸을 벗어나는지 실제로 잰다
+  await document.fonts.ready;
+  let measured = 0;
+  for (const T of Object.values(topics)) {
+    const { cols, rows, size } = T.layout, n = Math.max(...rows);
+    let bad = 0, sample = '';
+    for (let s = 0; s < 5; s++) {
+      const items = makeSheet(T.code, s * 9973, n * cols).map((p, i) => `<li><em>${i + 1}</em>${draw(p)}</li>`).join('');
+      document.getElementById('stage').innerHTML = `<article class="sheet key" style="--cols:${cols};--rows:${n};--fs:${size}mm"><header><div class="ttl"><p>단원</p><h2>제목</h2><p>설명</p></div></header><div class="who"><span>날짜</span></div><p class="inst">지시문</p><ol>${items}</ol></article>`;
+      for (const li of document.querySelectorAll('#stage li')) {
+        measured++;
+        const a = li.getBoundingClientRect(), parts = [...li.querySelectorAll('*')].map(e => e.getBoundingClientRect());
+        const over = Math.max(...parts.map(b => b.right)) - a.right, down = Math.max(...parts.map(b => b.bottom)) - a.bottom;
+        if (over > 1 || down > 1) { bad++; sample = `가로 ${over.toFixed(0)}px 세로 ${down.toFixed(0)}px “${li.textContent}”`; }
+      }
+    }
+    if (bad) errors.push(`${T.code} ${T.title}: 칸을 벗어난 문제 ${bad}개, 예) ${sample}`);
+  }
+  document.getElementById('stage').innerHTML = '';
+
+  const text = `${errors.length ? '실패 ' + errors.length + '건' : '모두 통과'}\n유형 ${Object.keys(topics).length}개, 정답 확인 ${count}문제, 넘침 확인 ${measured}문제\n\n${errors.join('\n')}\n\n한 장에 같은 문제가 다시 나오는 유형(가짓수가 적음)\n${fewest.join('\n') || '없음'}`;
+  document.getElementById('out').textContent = text;
+  return text;
+})();
+</script>
+</body>
+</html>
