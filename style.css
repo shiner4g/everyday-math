@@ -138,6 +138,21 @@ aside { padding: 20px 8px 20px 20px; border-right: 2px solid var(--soft); }
 .bond .bx { width: 9mm; height: 9mm; border-radius: 50%; }
 .bond svg { display: block; width: 100%; height: 6mm; fill: none; stroke: #111; stroke-width: .3mm; }
 
+/* 색칠하기와 문장제 */
+.shapes { display: block; margin-top: .5em; overflow: visible; fill: none; stroke: #111; stroke-width: .5; }
+.shapes .ans { fill: var(--red); fill-opacity: .75; }
+.cnt { margin-left: 1em; }
+.story { word-break: keep-all; }
+.story p { margin: 0; line-height: 2; }
+.story .nb { white-space: nowrap; }
+.story .fr { margin: 0 .1em; }
+.story .line { text-align: right; padding-right: 4mm; line-height: 1.6; }
+.story .line > span { display: inline-grid; place-items: center; min-width: 22mm; }
+.story .how { font-size: .84em; line-height: 1.4; }
+.story ul { list-style: none; margin: 0 4mm 2mm 0; padding: 1.5mm 3mm; border: .3mm solid #111; }
+.sheet .story li { padding: 0 0 0 4mm; font-size: 1em; line-height: 1.7; }
+.sheet .story li::before { content: ""; position: absolute; left: 0; top: .72em; width: 1.4mm; height: 1.4mm; background: #111; }
+
 /* ───── 좁은 화면 ───── */
 @media (max-width: 960px) {
   main { grid-template-columns: minmax(0, 1fr); }

@@ -11,6 +11,9 @@
  *   ld   나눗셈 세로셈 { a, b, q, r }
  *   seq  수의 순서     { t }
  *   bond 모으기·가르기 { w, a, b, hide }
+ *   color 분수만큼 색칠 { n, d, all, cols, shape }
+ *   story 남은 양 문장제 { s, all, n, d, ans }
+ *   cond 조건에 맞는 분수 { kind, sum, diff, ans:[분자,분모] }
  */
 const MathGen = (() => {
   // ───── 난수 ─────
@@ -27,6 +30,7 @@ const MathGen = (() => {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    const base = s; // 문제지마다 다른 출발점
     for (let i = 0; i < 4; i++) next();
     const i = (a, b) => a + Math.floor(next() * (b - a + 1));
     const p = arr => arr[i(0, arr.length - 1)];
@@ -35,7 +39,7 @@ const MathGen = (() => {
       for (let n = 0; n < 100000; n++) { const v = make(); if (ok(...v)) return v; }
       throw new Error('조건을 만족하는 수가 없음: ' + code);
     };
-    return { i, p, u };
+    return { i, p, u, base };
   }
 
   const seedToText = n => {
@@ -93,6 +97,8 @@ const MathGen = (() => {
     d3: { cols: 3, rows: [2, 3, 4], size: 5.4 },
     d3L: { cols: 3, rows: [2, 3], size: 5.4 },
     w2: { cols: 2, rows: [3, 4, 5], size: 5.6 },
+    p2: { cols: 2, rows: [3, 4, 5], size: 5 },
+    p2L: { cols: 2, rows: [2, 3, 4], size: 5 },
   };
 
   const CALC = '계산을 하세요.', BLANK = '빈칸에 알맞은 수를 쓰세요.', COMP = '○ 안에 >, =, <를 알맞게 쓰세요.';
@@ -137,6 +143,20 @@ const MathGen = (() => {
   const diffPair = (r, ok) => r.u(() => [prop(r, 2, 12), prop(r, 2, 12)], (a, b) => a[1] !== b[1] && lcm(a[1], b[1]) <= 60 && ok(a[0] * b[1], b[0] * a[1], a[1] * b[1]));
   const mixPair = (r, ok) => r.u(() => [mix(r, 1, 5, 2, 9), mix(r, 1, 5, 2, 9)], (a, b) => a[2] !== b[2] && lcm(a[2], b[2]) <= 45 && ok(a[1] * b[2], b[1] * a[2], a, b));
   const nz = (r, a, b) => r.u(() => [r.i(a, b)], n => n % 10 !== 0)[0]; // 끝자리가 0이 아닌 수
+
+  // 남은 양을 묻는 이야기. {N} 전체, {을}·{은} 분수와 조사, 끝은 답의 단위
+  const STORIES = [
+    ['끈 {N} m 중에서 {을} 상자를 묶는 데 썼습니다. 남은 끈은 몇 m일까요?', 'm'],
+    ['사탕 {N}개 중에서 {을} 친구에게 주었습니다. 남은 사탕은 몇 개일까요?', '개'],
+    ['색종이 {N}장 중에서 {을} 꽃을 접는 데 썼습니다. 남은 색종이는 몇 장일까요?', '장'],
+    ['{N}쪽짜리 동화책의 {을} 읽었습니다. 더 읽어야 할 쪽수는 몇 쪽일까요?', '쪽'],
+    ['귤 {N}개 중에서 {을} 먹었습니다. 남은 귤은 몇 개일까요?', '개'],
+    ['학생 {N}명 중에서 {은} 안경을 썼습니다. 안경을 쓰지 않은 학생은 몇 명일까요?', '명'],
+    ['연필 {N}자루 중에서 {을} 동생에게 주었습니다. 남은 연필은 몇 자루일까요?', '자루'],
+    ['구슬 {N}개 중에서 {은} 빨간색이고 나머지는 파란색입니다. 파란색 구슬은 몇 개일까요?', '개'],
+    ['{N} km인 길의 {을} 걸었습니다. 더 걸어야 할 길은 몇 km일까요?', 'km'],
+    ['물 {N}컵 중에서 {을} 화분에 주었습니다. 남은 물은 몇 컵일까요?', '컵'],
+  ];
 
   // ───── 교육과정 ─────
   const topics = {};
@@ -283,12 +303,25 @@ const MathGen = (() => {
     ['3217', '(세 자리 수) ÷ (한 자리 수) ②', 'd3L', r => divs(r, [104, 999], [2, 9], (a, b) => a % b), '몫과 나머지를 구하세요.', '나머지 있음'],
   ]);
   unit(3, 2, '분수', [
+    ['3229', '전체의 분수만큼 색칠하기', 'p2', r => {
+      const [d, k] = r.u(() => [r.i(3, 9), r.i(2, 4)], (d, k) => d * k <= 30), all = d * k;
+      const cols = r.i(0, 1) ? d : r.p([3, 4, 5, 6, 7, 8, 9, 10].filter(c => all % c === 0 && all / c >= 2 && all / c <= 4));
+      return { k: 'color', n: r.i(1, d - 1), d, all, cols, shape: r.p(['heart', 'star', 'circle', 'square']) };
+    }, '전체의 분수만큼 색칠하세요.'],
     ['3221', '어떤 수의 분수만큼 구하기 ①', 'f2', r => { const d = r.i(2, 9), q = r.i(2, 9); return he([d * q, '의', F(1, d), '은', B(q), '입니다.'], [d * q, '×', F(1, d), '=', q]); }, BLANK, '단위분수'],
     ['3222', '어떤 수의 분수만큼 구하기 ②', 'f2', r => { const d = r.i(3, 9), n = r.i(2, d - 1), q = r.i(2, 9); return he([d * q, '의', F(n, d), eun(n), B(n * q), '입니다.'], [d * q, '×', F(n, d), '=', n * q]); }, BLANK, '진분수'],
     ['3226', '분수만큼을 알 때 전체 구하기 ①', 'f2', r => { const d = r.i(2, 9), q = r.i(2, 9); return he([B(d * q), '의', F(1, d), '은', q, '입니다.'], [d * q, '×', F(1, d), '=', q]); }, BLANK, '단위분수'],
     ['3227', '분수만큼을 알 때 전체 구하기 ②', 'f2', r => { const [n, d] = r.u(() => { const d = r.i(3, 9); return [r.i(2, d - 1), d]; }, () => true), q = r.i(2, 9); return he([B(d * q), '의', F(n, d), eun(n), n * q, '입니다.'], [d * q, '×', F(n, d), '=', n * q]); }, BLANK, '진분수'],
+    ['3241', '쓰고 남은 양 구하기', 'p2L', (r, i) => {
+      const [d, k] = r.u(() => [r.i(3, 9), r.i(2, 6)], (d, k) => d * k >= 10 && d * k <= 48), n = r.i(1, d - 1);
+      return { k: 'story', s: (r.base + i * 3) % STORIES.length, all: d * k, n, d, ans: (d - n) * k }; // 이야기가 차례로 돌아가게
+    }, '문제를 읽고 답을 구하세요.', '분수 문장제'],
     ['3223', '대분수를 가분수로', 'f2', r => { const [w, n, d] = mix(r, 1, 6, 2, 9); return h(M(w, n, d), '=', F(B(w * d + n), d)); }, BLANK],
     ['3224', '가분수를 대분수로', 'f2', r => { const [w, n, d] = mix(r, 1, 6, 2, 9); return h(F(w * d + n, d), '=', M(B(w), B(n), d)); }, BLANK],
+    ['3242', '조건을 만족하는 분수 찾기', 'p2', r => {
+      const [a, b] = r.u(() => [r.i(2, 15), r.i(3, 24)], (a, b) => a < b && a + b <= 35), top = r.i(0, 1);
+      return { k: 'cond', kind: top ? '가분수' : '진분수', sum: a + b, diff: b - a, ans: top ? [b, a] : [a, b] };
+    }, '조건을 모두 만족하는 분수를 구하세요.', '분자와 분모의 합과 차'],
     ['3228', '가분수끼리, 대분수끼리의 크기 비교', 'f2', r => {
       // 절반은 자연수 부분이 같거나 하나 차이 나는 가까운 수끼리 비교
       const d = r.i(3, 9), near = r.i(0, 1);
@@ -495,9 +528,9 @@ const MathGen = (() => {
     let seen = new Set();
     for (let i = 0; i < count; i++) {
       let p, key, n = 0;
-      do { p = T.gen(r); key = JSON.stringify(p); } while (seen.has(key) && ++n < 300);
+      do { p = T.gen(r, i); key = JSON.stringify(p); } while (seen.has(key) && ++n < 300);
       // 나올 수 있는 문제를 다 쓴 유형은 처음부터 다시 섞되, 방금 나온 것은 피한다
-      if (n >= 300) { seen = new Set([...seen].slice(-4)); do { p = T.gen(r); key = JSON.stringify(p); } while (seen.has(key)); }
+      if (n >= 300) { seen = new Set([...seen].slice(-4)); do { p = T.gen(r, i); key = JSON.stringify(p); } while (seen.has(key)); }
       seen.delete(key); seen.add(key);
       out.push(p);
     }
@@ -591,11 +624,38 @@ const MathGen = (() => {
     return `<div class="bond">${up ? parts : whole}<svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="${line}"/></svg>${up ? whole : parts}</div>`;
   }
 
+  // 10×10 칸에 그린 모양
+  const SHAPES = {
+    heart: 'M5 8.8C1.6 6.2.9 4.8.9 3.6A2.2 2.2 0 0 1 5 2.7A2.2 2.2 0 0 1 9.1 3.6C9.1 4.8 8.4 6.2 5 8.8Z',
+    star: 'M' + Array.from({ length: 10 }, (_, i) => { const a = Math.PI * (i / 5 - .5), q = i % 2 ? 1.9 : 4.4; return (5 + q * Math.cos(a)).toFixed(2) + ' ' + (5.3 + q * Math.sin(a)).toFixed(2); }).join('L') + 'Z',
+    circle: 'M5 1.2A3.8 3.8 0 0 1 5 8.8A3.8 3.8 0 0 1 5 1.2Z',
+    square: 'M1.5 1.5h7v7h-7z',
+  };
+  function drawColor({ n, d, all, cols, shape }) {
+    const rows = all / cols, fill = all / d * n;
+    // 한 줄이 분모만큼이면 묶음이 보이도록 세로줄로, 아니면 앞에서부터 칠한다. 개수만 맞으면 정답이다.
+    const on = (x, y) => cols === d ? x < n : y * cols + x < fill;
+    const cells = Array.from({ length: all }, (_, i) => { const x = i % cols, y = Math.floor(i / cols), at = `d="${SHAPES[shape]}" transform="translate(${x * 10} ${y * 10})"`; return `<path ${at}/>${on(x, y) ? `<path class="ans" ${at}/>` : ''}`; }).join('');
+    return `<div class="eq">${tok('전체의')}${frac(n, d)}<span class="cnt">${ans(fill + '개')}</span></div><svg class="shapes" viewBox="0 0 ${cols * 10} ${rows * 10}" style="width:${cols * 1.25}em">${cells}</svg>`;
+  }
+  const blankLine = (a, unitName = '') => `<p class="line">(<span>${a}</span>)${unitName && ' ' + unitName}</p>`;
+  function drawStory({ s, all, n, d, ans: left }) {
+    const [text, unitName] = STORIES[s], with_ = j => `<span class="nb">${frac(n, d)}${j}</span>`, end = eun(n) === '은';
+    const body = text.replace('{N}', all).replace('{을}', with_(end ? '을' : '를')).replace('{은}', with_(eun(n)));
+    return `<div class="story"><p>${body}</p>${blankLine(ans(left), unitName)}<p class="how">${ans(`${all}의 ${frac(n, d)} ➜ ${all - left}, ${all} − ${all - left} = ${left}`)}</p></div>`;
+  }
+  function drawCond({ kind, sum, diff, ans: [n, d] }) {
+    return `<div class="story"><ul><li>${kind}입니다.</li><li>분자와 분모의 합은 ${sum}입니다.</li><li>분자와 분모의 차는 ${diff}입니다.</li></ul>${blankLine(ans(frac(n, d)))}</div>`;
+  }
+
   function draw(p) {
     if (p.k === 'v') return drawV(p);
     if (p.k === 'vu') return drawVU(p);
     if (p.k === 'ld') return drawLD(p);
     if (p.k === 'bond') return drawBond(p);
+    if (p.k === 'color') return drawColor(p);
+    if (p.k === 'story') return drawStory(p);
+    if (p.k === 'cond') return drawCond(p);
     if (p.k === 'seq') return `<div class="seq">${p.t.map(t => typeof t === 'object' ? tok(t) : `<span class="kn">${t}</span>`).join('<u></u>')}</div>`;
     return `<div class="eq">${p.t.map(tok).join('')}</div>`;
   }

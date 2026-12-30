@@ -57,6 +57,9 @@ window.report = (async () => {
   };
   function verify(p) {
     if (p.k === 'bond') return p.a + p.b === p.w && p.a > 0 && p.b > 0;
+    if (p.k === 'color') { const h = draw(p), all = (h.match(/<path d=/g) || []).length, on = (h.match(/<path class="ans"/g) || []).length; return all === p.all && all % p.cols === 0 && p.n < p.d && on * p.d === all * p.n && h.includes(`>${on}개<`); }
+    if (p.k === 'story') { const m = document.createElement('div'); m.innerHTML = draw(p); const all = Number(m.querySelector('p').textContent.match(/\d+/)[0]), [n, d] = [...m.querySelector('p .fr').children].map(x => Number(x.textContent)), left = Number(m.querySelector('.line .ans').textContent); return left > 0 && Number.isInteger(left) && all * (d - n) === left * d && !/[{}]/.test(m.textContent); }
+    if (p.k === 'cond') { const hit = []; for (let n = 1; n < p.sum; n++) { const d = p.sum - n; if (Math.abs(n - d) === p.diff && (p.kind === '가분수' ? n >= d : n < d)) hit.push([n, d]); } return hit.length === 1 && String(hit[0]) === String(p.ans); }
     if (p.k === 'seq') { const t = p.t.map(un); return t.every((x, i) => i < 2 || x - t[i - 1] === t[1] - t[0]) && t[1] > t[0]; }
     if (p.k === 'v') return same(calc([p.a, p.op, p.b]), num(p.ans));
     if (p.k === 'vu') { const n = v => v[0] * p.base + v[1]; return n(p.a) + (p.op === '+' ? 1 : -1) * n(p.b) === n(p.ans) && p.ans[1] < p.base && p.ans[0] >= 0; }
