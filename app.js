@@ -56,8 +56,10 @@
       .map(u => `<h3>${u.name}</h3><ul>${u.topics.map(link).join('')}</ul>`).join('')).join('');
     $('topicPick').innerHTML = list.map(u => `<optgroup label="${u.sem}학기 ${u.name}">${u.topics
       .map(t => `<option value="${t.code}"${t.code === state.code ? ' selected' : ''}>${t.title}${t.note ? ` (${t.note})` : ''}</option>`).join('')}</optgroup>`).join('');
-    const on = $('topics').querySelector('[aria-current]'), box = $('topics');
-    if (on && box.scrollHeight > box.clientHeight) box.scrollTop = on.offsetTop - box.clientHeight / 3;
+    // 고른 유형이 안 보일 때만 목록을 움직인다
+    const box = $('topics'), on = box.querySelector('[aria-current]');
+    const a = on.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - b.height / 3;
   }
 
   const sizeIndex = T => Math.min(state.only ?? state.size, T.layout.rows.length - 1);
@@ -92,6 +94,7 @@
     }
     $('copies').value = state.copies;
     drawAll();
+    document.querySelector('.work').scrollTop = 0;
     if (id && qr && innerWidth <= 960) $('sheets').scrollIntoView();
   }
   const open = hash => { if (location.hash === '#' + hash) route(); else location.hash = hash; };
