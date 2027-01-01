@@ -105,6 +105,15 @@ window.report = (async () => {
     }
   }
 
+  // 종합 유형은 제 연산만 나와야 하고, 연산 종합에는 그 학기의 모든 연산이 나와야 한다
+  const opsOf = p => p.op ? [p.op] : p.k === 'ld' ? ['÷'] : [...new Set(p.t.filter(x => ['+', '−', '×', '÷'].includes(x)))];
+  for (const T of Object.values(topics).filter(t => t.code[2] === '9' && t.unit.name === '종합 연산')) {
+    const j = Number(T.code[3]) - 1, want = j < 4 ? ['+−×÷'[j]] : T.unit.topics.filter(t => t !== T).map(t => '+−×÷'[Number(t.code[3]) - 1]);
+    const list = makeSheet(T.code, 4321, 200), sums = T.code === '2193'; // 2-1 곱셈은 덧셈식과 함께 나온다
+    if (j < 4 && !sums && list.some(p => opsOf(p).some(o => o !== want[0]) && T.code !== '3194')) errors.push(T.code + ' 다른 연산이 섞임');
+    for (const o of want) if (!list.some(p => opsOf(p).includes(o))) errors.push(`${T.code} ${o} 문제가 없음`);
+  }
+
   // 넘침: 가장 빽빽한 배치에서 문제마다 칸을 벗어나는지 실제로 잰다
   await document.fonts.ready;
   let measured = 0;
