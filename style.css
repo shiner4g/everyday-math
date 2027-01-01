@@ -6,6 +6,7 @@
   --title: "Jua", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--desk); color: var(--ink); font: 16px/1.5 var(--body); overflow-x: clip; }
 button, input, select { font: inherit; color: inherit; }
 button, select, a { cursor: pointer; }
@@ -26,7 +27,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 #find output { flex-basis: 100%; font-size: 14px; font-weight: 600; color: #a3140a; }
 #find output:empty { display: none; }
 
-.grades { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.grades { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .grades button { min-height: 52px; border: 0; border-radius: 12px 12px 0 0; background: #f3bd1f; font: 400 24px/1 var(--title); }
 .grades button span { font-size: 17px; margin-left: 1px; }
 .grades button:hover { background: #ffe88f; }
@@ -39,13 +40,34 @@ aside { padding: 20px 8px 20px 20px; border-right: 2px solid var(--soft); }
 #topics { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; padding-right: 12px; scrollbar-width: thin; }
 #topics h2 { font: 400 22px/1.2 var(--title); margin: 22px 0 4px; }
 #topics h2:first-child { margin-top: 0; }
-#topics h3 { font-size: 14px; font-weight: 600; color: var(--mute); margin: 12px 0 4px; }
-#topics ul { list-style: none; margin: 0; padding: 0; }
-#topics a { display: block; padding: 7px 10px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 15px; line-height: 1.35; }
-#topics small { display: block; font-size: 13px; color: var(--mute); }
-#topics a:hover { background: var(--soft); }
-#topics a[aria-current] { background: var(--blue); color: #fff; }
-#topics a[aria-current] small { color: #dbe2ff; }
+
+/* 단원 접기·펴기 */
+.fold { display: flex; gap: 6px; }
+.fold button { min-height: 36px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.fold button:hover { background: var(--soft); }
+aside .fold { margin: 0 12px 14px 0; }
+aside .fold button { flex: 1; }
+details summary { display: flex; align-items: center; gap: 9px; padding: 8px 10px 8px 4px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px 0 4px; border: solid var(--mute); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+details[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+details summary:hover { background: var(--soft); }
+details summary small { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--mute); }
+details.on:not([open]) > summary { color: var(--blue); }
+details ul { list-style: none; margin: 0 0 8px; padding: 0 0 0 12px; }
+details a { display: block; padding: 7px 10px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 15px; line-height: 1.35; }
+details a small { display: block; font-size: 13px; color: var(--mute); }
+details a:hover { background: var(--soft); }
+details a[aria-current] { background: var(--blue); color: #fff; }
+details a[aria-current] small { color: #dbe2ff; }
+
+/* 전체 학년 모아보기 */
+#allView { width: min(1280px, 100% - 32px); margin: 0 auto 40px; padding: 24px 28px 28px; background: var(--paper); border-radius: 0 0 16px 16px; }
+.allhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+#allView h1 { margin: 0; font: 400 32px/1.1 var(--title); }
+#allUnits > section { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; padding: 20px 0 16px; border-top: 2px solid var(--desk); }
+#allView h2 { margin: 0; font: 400 26px/1.2 var(--title); color: var(--blue); }
+#allView h3 { margin: 3px 0 6px 4px; font: 400 19px/1.3 var(--title); }
 
 .work { padding: 20px; background: var(--soft); border-radius: 0 0 16px 0; }
 .bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 22px; margin-bottom: 18px; }
@@ -158,7 +180,9 @@ aside { padding: 20px 8px 20px 20px; border-right: 2px solid var(--soft); }
   body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
   .top, .grades { flex: none; }
   main { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-bottom: 16px; overflow: hidden; }
-  #topics { position: static; height: 100%; max-height: none; }
+  aside { display: flex; flex-direction: column; min-height: 0; }
+  #topics { position: static; flex: 1; min-height: 0; max-height: none; }
+  #allView { flex: 1; min-height: 0; margin-bottom: 16px; overflow-y: auto; overscroll-behavior: contain; }
   .work { overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 }
 
@@ -166,10 +190,13 @@ aside { padding: 20px 8px 20px 20px; border-right: 2px solid var(--soft); }
 @media (max-width: 960px) {
   main { grid-template-columns: minmax(0, 1fr); }
   aside { padding: 16px 16px 14px; border-right: 0; }
-  #topics { display: none; }
+  #topics, aside .fold { display: none; }
   .pick { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 500; }
   .pick:is(select) { width: 100%; margin: 0; font-size: 16px; font-weight: 400; }
   .work { padding: 16px; border-radius: 0 0 16px 16px; }
+  #allView { padding: 20px 16px; }
+  #allUnits > section { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+  #allView h2 { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .top, .grades, main { width: 100%; }
@@ -179,6 +206,11 @@ aside { padding: 20px 8px 20px 20px; border-right: 2px solid var(--soft); }
   .grades button span { display: block; font-size: 13px; }
   main, .work { border-radius: 0; }
   main { margin-bottom: 0; }
+  #allView { width: 100%; margin: 0; border-radius: 0; }
+  #allView h1 { font-size: 27px; }
+  #allUnits > section { grid-template-columns: minmax(0, 1fr); }
+  .fold button { min-height: 44px; }
+  #allView summary, #allView details a { padding-block: 10px; }
   #find { width: 100%; }
   #find label { flex-basis: 100%; }
   #find input { flex: 1; }
@@ -198,7 +230,9 @@ aside { padding: 20px 8px 20px 20px; border-right: 2px solid var(--soft); }
 @page { size: A4 portrait; margin: 0; }
 @media print {
   body { background: #fff; }
-  .top, .grades, aside, .bar { display: none; }
+  .top, .grades, aside, .bar, .fold { display: none; }
+  #allView { width: auto; margin: 0; padding: 12mm; }
+  details { break-inside: avoid; }
   main, .work, #sheets { display: block; width: auto; margin: 0; padding: 0; background: none; border-radius: 0; }
   .sheet { zoom: 1; box-shadow: none; break-after: page; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .sheet:last-child { break-after: auto; }

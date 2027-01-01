@@ -14,6 +14,9 @@
     copies: saved.copies >= 1 && saved.copies <= 20 ? Math.floor(saved.copies) : 1,
     mode: 'q',
     only: null, // 번호나 QR로 찾은 정답지에만 쓰는 문제 수. 고른 문제 수(size)는 그대로 둔다
+    all: false, // 모아보기 페이지를 보고 있는지
+    closed: new Set(Array.isArray(saved.closed) ? saved.closed : []), // 왼쪽 목록에서 접은 단원
+    opened: new Set(Array.isArray(saved.opened) ? saved.opened : []), // 모아보기에서 편 단원
   };
   const newSeed = () => Math.floor(Math.random() * SEEDS);
 
@@ -44,20 +47,31 @@
 
   // ───── 화면 ─────
   function drawGrades() {
-    const g = topics[state.code].unit.grade;
+    const g = state.all ? 0 : topics[state.code].unit.grade;
     $('grades').innerHTML = [1, 2, 3, 4, 5, 6].map(n =>
-      `<button type="button" data-g="${n}"${n === g ? ' aria-current="true"' : ''}>${n}<span>학년</span></button>`).join('');
+      `<button type="button" data-g="${n}"${n === g ? ' aria-current="true"' : ''}>${n}<span>학년</span></button>`).join('') +
+      `<button type="button" data-g="all" aria-label="전체 학년 단원 모아보기"${state.all ? ' aria-current="true"' : ''}>전체<span>보기</span></button>`;
   }
 
+  // 단원 묶음. 접고 편 상태는 왼쪽 목록(기본 펼침)과 모아보기(기본 접힘)가 따로 기억한다
+  const unitKey = u => `${u.grade}${u.sem}${u.name}`;
+  const isOpen = (u, all) => all ? state.opened.has(unitKey(u)) : !state.closed.has(unitKey(u));
+  function unitBlock(u, all) {
+    const on = !all && u === topics[state.code].unit;
+    const link = t => `<li><a href="#${t.code}"${on && t.code === state.code ? ' aria-current="page"' : ''}>${t.title}${t.note ? `<small>${t.note}</small>` : ''}</a></li>`;
+    return `<details data-unit="${unitKey(u)}"${isOpen(u, all) ? ' open' : ''}${on ? ' class="on"' : ''}><summary>${u.name}<small>${u.topics.length}</small></summary><ul>${u.topics.map(link).join('')}</ul></details>`;
+  }
+  const semester = (g, s, all) => units.filter(u => u.grade === g && u.sem === s).map(u => unitBlock(u, all)).join('');
+
   function drawTopics() {
-    const g = topics[state.code].unit.grade, list = units.filter(u => u.grade === g);
-    const link = t => `<li><a href="#${t.code}"${t.code === state.code ? ' aria-current="page"' : ''}>${t.title}${t.note ? `<small>${t.note}</small>` : ''}</a></li>`;
-    $('topics').innerHTML = [1, 2].map(s => `<h2>${s}학기</h2>` + list.filter(u => u.sem === s)
-      .map(u => `<h3>${u.name}</h3><ul>${u.topics.map(link).join('')}</ul>`).join('')).join('');
+    const U = topics[state.code].unit, g = U.grade, list = units.filter(u => u.grade === g);
+    // 다른 유형으로 옮겨 오면 그 유형이 든 단원은 펴 준다
+    if (state.shown !== state.code) { state.closed.delete(unitKey(U)); state.shown = state.code; }
+    $('topics').innerHTML = [1, 2].map(s => `<h2>${s}학기</h2>${semester(g, s, false)}`).join('');
     $('topicPick').innerHTML = list.map(u => `<optgroup label="${u.sem}학기 ${u.name}">${u.topics
       .map(t => `<option value="${t.code}"${t.code === state.code ? ' selected' : ''}>${t.title}${t.note ? ` (${t.note})` : ''}</option>`).join('')}</optgroup>`).join('');
-    // 고른 유형이 안 보일 때만 목록을 움직인다
-    const box = $('topics'), on = box.querySelector('[aria-current]');
+    // 고른 유형이 안 보일 때만 목록을 움직인다. 단원을 접어 두었으면 단원 이름을 기준으로 한다
+    const box = $('topics'), unit = box.querySelector('.on'), on = unit.querySelector(unit.open ? '[aria-current]' : 'summary');
     const a = on.getBoundingClientRect(), b = box.getBoundingClientRect();
     if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - b.height / 3;
   }
@@ -79,12 +93,34 @@
     document.title = `${T.title} ${sheetId(T.code, state.seed)} | 매일 연산`;
   }
 
-  function drawAll() { drawGrades(); drawTopics(); drawSizes(); drawSheets(); }
+  function drawOverview() {
+    $('allUnits').innerHTML = [1, 2, 3, 4, 5, 6].map(g => `<section><h2>${g}학년</h2>${[1, 2].map(s =>
+      `<div><h3>${s}학기</h3>${semester(g, s, true)}</div>`).join('')}</section>`).join('');
+    document.title = '전체 학년 단원 모아보기 | 매일 연산';
+  }
+
+  function drawAll() {
+    drawGrades();
+    $('sheetView').hidden = state.all;
+    $('allView').hidden = !state.all;
+    if (state.all) { drawOverview(); return; }
+    drawTopics(); drawSizes(); drawSheets();
+  }
 
   // 주소의 #번호가 지금 보고 있는 문제지다. #유형코드만 있으면 새 문제지를 만든다.
   // 뒤에 -A와 문제 수 단계(0~2)가 붙으면 QR로 들어온 정답지다.
+  let allTop = [0, 0]; // 모아보기로 돌아왔을 때 보던 자리
   function route() {
     const h = decodeURIComponent(location.hash.slice(1)), qr = h.match(/^(.+)-A([0-2])$/i), id = parseId(qr ? qr[1] : h);
+    const was = state.all;
+    if (was) allTop = [scrollY, $('allView').scrollTop];
+    state.all = h === 'all';
+    if (state.all) {
+      drawAll();
+      scrollTo(0, allTop[0]);
+      $('allView').scrollTop = allTop[1];
+      return;
+    }
     if (id && qr) Object.assign(state, { mode: 'a', only: Number(qr[2]), copies: 1 });
     if (id) Object.assign(state, id);
     else {
@@ -95,25 +131,39 @@
     $('copies').value = state.copies;
     drawAll();
     document.querySelector('.work').scrollTop = 0;
+    if (was) scrollTo(0, 0);
     if (id && qr && innerWidth <= 960) $('sheets').scrollIntoView();
   }
   const open = hash => { if (location.hash === '#' + hash) route(); else location.hash = hash; };
   const leave = () => { state.mode = 'q'; state.only = null; }; // 다른 유형으로 옮길 때
-  const remember = () => store.save({ size: state.size, copies: state.copies });
+  const remember = () => store.save({ size: state.size, copies: state.copies, closed: [...state.closed], opened: [...state.opened] });
 
   // ───── 조작 ─────
   $('copies').innerHTML = Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}장</option>`).join('');
   $('copies').value = state.copies;
 
   addEventListener('hashchange', route);
+  // 접기·펴기. toggle 은 위로 전달되지 않으므로 내려가는 단계에서 받는다
+  document.addEventListener('toggle', e => {
+    const d = e.target, key = d.dataset?.unit;
+    if (!key || !d.isConnected) return;
+    const all = $('allView').contains(d), set = all ? state.opened : state.closed;
+    if (d.open === all) set.add(key); else set.delete(key);
+    remember();
+  }, true);
+  for (const [bar, box] of [['sideFold', 'topics'], ['allFold', 'allUnits']])
+    $(bar).addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b) for (const d of $(box).querySelectorAll('details')) d.open = b.dataset.open === '1';
+    });
   $('grades').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     leave();
-    open(units.find(u => u.grade === Number(b.dataset.g)).topics[0].code);
+    open(b.dataset.g === 'all' ? 'all' : units.find(u => u.grade === Number(b.dataset.g)).topics[0].code);
     $('grades').querySelector('[aria-current]')?.focus();
   });
-  $('topics').addEventListener('click', e => { if (e.target.closest('a')) leave(); });
+  for (const box of ['topics', 'allUnits']) $(box).addEventListener('click', e => { if (e.target.closest('a')) leave(); });
   $('topicPick').addEventListener('change', e => { leave(); open(e.target.value); });
   $('mode').addEventListener('change', e => { state.mode = e.target.value; drawSheets(); });
   $('size').addEventListener('change', e => { state.size = Number(e.target.value); state.only = null; remember(); drawSheets(); });
@@ -138,6 +188,7 @@
 
   // 종이를 화면 폭에 맞춰 줄인다. 인쇄할 때는 CSS가 원래 크기로 되돌린다.
   const fit = new ResizeObserver(([e]) => {
+    if (!e.contentRect.width) return; // 모아보기를 보는 동안
     const a4 = 210 / 25.4 * 96;
     $('sheets').style.setProperty('--z', Math.min(1.15, e.contentRect.width / a4).toFixed(3));
   });

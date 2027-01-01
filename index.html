@@ -26,10 +26,14 @@
 
 <nav class="grades" id="grades" aria-label="학년"></nav>
 
-<main>
+<main id="sheetView">
   <aside>
     <label class="pick" for="topicPick">문제 유형</label>
     <select class="pick" id="topicPick"></select>
+    <div class="fold" id="sideFold">
+      <button type="button" data-open="1">모두 펴기</button>
+      <button type="button" data-open="0">모두 접기</button>
+    </div>
     <div id="topics"></div>
   </aside>
 
@@ -57,6 +61,17 @@
     <div id="sheets"></div>
   </section>
 </main>
+
+<section id="allView" aria-labelledby="allTitle" hidden>
+  <div class="allhead">
+    <h1 id="allTitle">전체 학년 단원 모아보기</h1>
+    <div class="fold" id="allFold">
+      <button type="button" data-open="1">모두 펴기</button>
+      <button type="button" data-open="0">모두 접기</button>
+    </div>
+  </div>
+  <div id="allUnits"></div>
+</section>
 
 <noscript>문제지를 만들려면 자바스크립트를 켜 주세요.</noscript>
 <script src="problems.js"></script>
