@@ -703,7 +703,8 @@ const MathGen = (() => {
     return `<div class="story"><p>${body}</p>${blankLine(ans(left), unitName)}<p class="how">${ans(`${all}의 ${frac(n, d)} ➜ ${all - left}, ${all} − ${all - left} = ${left}`)}</p></div>`;
   }
   function drawCond({ kind, sum, diff, ans: [n, d] }) {
-    return `<div class="story"><ul><li>${kind}입니다.</li><li>분자와 분모의 합은 ${sum}입니다.</li><li>분자와 분모의 차는 ${diff}입니다.</li></ul>${blankLine(ans(frac(n, d)))}</div>`;
+    const small = Math.min(n, d), how = `${sum} − ${diff} = ${sum - diff}, ${sum - diff} ÷ 2 = ${small},<br>${small} + ${diff} = ${small + diff}`;
+    return `<div class="story"><ul><li>${kind}입니다.</li><li>분자와 분모의 합은 ${sum}입니다.</li><li>분자와 분모의 차는 ${diff}입니다.</li></ul><div class="foot"><p class="how">${ans(how)}</p>${blankLine(ans(frac(n, d)))}</div></div>`;
   }
 
   function draw(p) {
