@@ -325,7 +325,7 @@ const MathGen = (() => {
     ['3223', '대분수를 가분수로', 'f2', r => { const [w, n, d] = mix(r, 1, 6, 2, 9); return h(M(w, n, d), '=', F(B(w * d + n), d)); }, BLANK],
     ['3224', '가분수를 대분수로', 'f2', r => { const [w, n, d] = mix(r, 1, 6, 2, 9); return h(F(w * d + n, d), '=', M(B(w), B(n), d)); }, BLANK],
     ['3242', '조건을 만족하는 분수 찾기', 'p2', r => {
-      const [a, b] = r.u(() => [r.i(2, 15), r.i(3, 24)], (a, b) => a < b && b - a <= 10 && a + b <= 35), top = r.i(0, 1);
+      const [a, b] = r.u(() => [r.i(2, 9), r.i(3, 14)], (a, b) => a < b && b - a < 10 && a + b < 20), top = r.i(0, 1);
       return { k: 'cond', kind: top ? '가분수' : '진분수', sum: a + b, diff: b - a, ans: top ? [b, a] : [a, b] };
     }, '조건을 모두 만족하는 분수를 구하세요.', '분자와 분모의 합과 차'],
     ['3228', '가분수끼리, 대분수끼리의 크기 비교', 'f2', r => {
